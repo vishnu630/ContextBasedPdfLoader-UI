@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProViewer Master Code Anatomy (v2)</title>
+    <style>
+        :root {
+            --bg-dark: #0d1117;
+            --sidebar: #161b22;
+            --border: #30363d;
+            --text-main: #c9d1d9;
+            --text-bright: #ffffff;
+            --accent: #58a6ff;     /* Blue */
+            --warning: #d29922;    /* Yellow */
+            --danger: #f85149;     /* Red */
+            --success: #3fb950;    /* Green */
+            --keyword: #ff7b72;
+            --string: #a5d6ff;
+            --comment: #8b949e;
+            --function: #d2a8ff;
+            --variable: #79c0ff;
+        }
+
+        body {
+            font-family: 'Fira Code', 'Consolas', monospace;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        aside {
+            width: 280px;
+            background-color: var(--sidebar);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            flex-shrink: 0;
+            padding-bottom: 2rem;
+        }
+
+        aside h2 {
+            padding: 1.5rem 1rem 0.5rem;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            color: var(--comment);
+            letter-spacing: 1px;
+            border-bottom: 1px solid #21262d;
+            margin: 0 1rem;
+        }
+
+        aside a {
+            display: block;
+            padding: 0.6rem 1.5rem;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.85rem;
+            border-left: 3px solid transparent;
+            transition: 0.2s;
+        }
+
+        aside a:hover {
+            background-color: #21262d;
+            color: var(--text-bright);
+            border-left-color: var(--accent);
+        }
+
+        /* Main Content */
+        main {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 2rem 4rem;
+        }
+
+        h1 { color: var(--text-bright); border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+        h3 { color: var(--accent); margin-top: 4rem; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+        
+        .tag {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            text-transform: uppercase;
+            color: var(--comment);
+        }
+
+        /* Code Analysis Block */
+        .anatomy-block {
+            background-color: #161b22;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .anatomy-header {
+            background-color: #21262d;
+            padding: 0.5rem 1rem;
+            font-weight: bold;
+            color: var(--text-bright);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        .code-snippet {
+            padding: 1rem;
+            overflow-x: auto;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            background: #0d1117;
+        }
+
+        .explanation {
+            padding: 1.5rem;
+            background-color: #1c2128;
+            border-top: 1px solid var(--border);
+        }
+
+        .explanation ul { padding-left: 1.2rem; margin: 0; }
+        .explanation li { margin-bottom: 0.8rem; color: #d0d7de; }
+        
+        .highlight-var { color: var(--variable); font-weight: bold; }
+        .highlight-fn { color: var(--function); font-weight: bold; }
+        
+        /* Specific Concept Colors */
+        .concept-perf { color: var(--warning); font-weight: bold; }
+        .concept-css { color: var(--success); font-weight: bold; }
+        .concept-react { color: var(--accent); font-weight: bold; }
+
+        /* Syntax Highlighting */
+        .k { color: var(--keyword); } 
+        .s { color: var(--string); } 
+        .c { color: var(--comment); font-style: italic; } 
+        .f { color: var(--function); } 
+        .v { color: var(--variable); } 
+        .o { color: var(--warning); } /* Operator/Logic */
+
+    </style>
+</head>
+<body>
+
+<aside>
+    <div style="padding: 1.5rem; font-weight: bold; color: white;">🚀 ProViewer Anatomy</div>
+    
+    <h2>I. Core Data Pipeline</h2>
+    <a href="#loadPdf">1. loadPdf (Initialization)</a>
+    <a href="#dimensions">2. Page Dimensions Logic</a>
+    
+    <h2>II. Virtualization Engine</h2>
+    <a href="#getItemSize">3. getItemSize (Dynamic Heights)</a>
+    <a href="#autosizer">4. AutoSizer & List Wrapper</a>
+    <a href="#scrollSync">5. Scroll Synchronization</a>
+
+    <h2>III. Rendering Strategy</h2>
+    <a href="#renderPage">6. usePageRenderer (Canvas)</a>
+    <a href="#memo">7. React.memo (Performance)</a>
+    <a href="#cssLayer">8. CSS Layering (Absolute/Relative)</a>
+
+    <h2>IV. Math & Interaction</h2>
+    <a href="#coords">9. Normalized Coordinates</a>
+    <a href="#mouseEvents">10. Mouse Interaction Logic</a>
+    <a href="#rotation">11. Rotation Matrix (The Hard Part)</a>
+    <a href="#annotationRender">12. Annotation Rendering Loop</a>
+
+    <h2>V. State Management</h2>
+    <a href="#refPattern">13. The useRef Pattern</a>
+    <a href="#contextPattern">14. Context Selectors</a>
+</aside>
+
+<main>
+
+    <h1>Codebase Anatomy v2 (Detailed)</h1>
+    <p>A line-by-line breakdown of the React PDF Viewer architecture.</p>
+
+    <!-- 1. LOAD PDF -->
+    <h3 id="loadPdf">1. loadPdf (Initialization) <span class="tag">PdfContext.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Loading the Binary Data</div>
+        <div class="code-snippet">
+<span class="k">const</span> <span class="f">loadPdf</span> = <span class="f">useCallback</span>(<span class="k">async</span> (<span class="v">url</span>) => {
+  <span class="f">setIsLoading</span>(<span class="k">true</span>);
+  <span class="k">try</span> {
+    <span class="c">// 1. Initialize the Task</span>
+    <span class="k">const</span> <span class="v">loadingTask</span> = <span class="v">pdfjsLib</span>.<span class="f">getDocument</span>(<span class="v">url</span>);
+    
+    <span class="c">// 2. Await the Header Data</span>
+    <span class="k">const</span> <span class="v">pdf</span> = <span class="k">await</span> <span class="v">loadingTask</span>.<span class="v">promise</span>;
+    <span class="f">setPdfDocument</span>(<span class="v">pdf</span>);
+    
+    <span class="c">// ... Dimension Calculation (See Section 2) ...</span>
+  } <span class="k">catch</span> (<span class="v">err</span>) { ... }
+}, []);
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-react">useCallback</span>: Prevents the function from being recreated on every render. This is critical because this function is a dependency in <code>App.tsx</code>'s <code>useEffect</code>. Without it, you'd get an infinite fetch loop.</li>
+                <li><span class="highlight-var">pdfjsLib.getDocument</span>: This kicks off the worker thread. It doesn't freeze the main UI thread.</li>
+                <li><span class="highlight-var">loadingTask.promise</span>: We wait for the "Promise" because PDF.js splits loading into chunks. We get the "PDF Proxy" object here, which allows us to ask for pages later.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 2. DIMENSIONS -->
+    <h3 id="dimensions">2. Page Dimensions Logic <span class="tag">PdfContext.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">The Pre-Calculation Loop</div>
+        <div class="code-snippet">
+<span class="c">// Inside loadPdf...</span>
+<span class="k">const</span> <span class="v">promises</span> = [];
+<span class="k">for</span> (<span class="k">let</span> <span class="v">i</span> = 1; <span class="v">i</span> <= <span class="v">pdf</span>.<span class="v">numPages</span>; <span class="v">i</span>++) {
+  <span class="v">promises</span>.<span class="f">push</span>(
+    <span class="v">pdf</span>.<span class="f">getPage</span>(<span class="v">i</span>).<span class="f">then</span>(<span class="v">page</span> => {
+      <span class="k">const</span> <span class="v">vp</span> = <span class="v">page</span>.<span class="f">getViewport</span>({ <span class="v">scale</span>: 1 });
+      <span class="k">return</span> { <span class="v">pageNum</span>: <span class="v">i</span>, <span class="v">width</span>: <span class="v">vp</span>.<span class="v">width</span>, <span class="v">height</span>: <span class="v">vp</span>.<span class="v">height</span> };
+    })
+  );
+}
+<span class="k">const</span> <span class="v">results</span> = <span class="k">await</span> <span class="v">Promise</span>.<span class="f">all</span>(<span class="v">promises</span>);
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-perf">Why loop now?</span> <code>react-window</code> needs exact heights to build the scrollbar. If we don't do this now, the scrollbar will be broken.</li>
+                <li><span class="highlight-var">Promise.all(promises)</span>: This runs all requests in <strong>parallel</strong>. If we used <code>await</code> inside the loop, it would run sequentially (1, then 2, then 3...) which is 100x slower.</li>
+                <li><span class="highlight-var">scale: 1</span>: We always fetch base dimensions. We handle zooming (Scaling) later in the <code>Viewer</code> component using math, not by re-fetching.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 3. GET ITEM SIZE -->
+    <h3 id="getItemSize">3. getItemSize (Dynamic Heights) <span class="tag">Viewer.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">The Virtualizer's Ruler</div>
+        <div class="code-snippet">
+<span class="k">const</span> <span class="f">getItemSize</span> = (<span class="v">index</span>) => {
+  <span class="k">const</span> <span class="v">dim</span> = <span class="v">pageDimensions</span>[<span class="v">index</span> + 1];
+  
+  <span class="k">const</span> <span class="v">isSideways</span> = <span class="v">Math</span>.<span class="f">abs</span>(<span class="v">rotation</span> % 180) === 90;
+  
+  <span class="c">// Crucial Logic: Swap width/height if rotated</span>
+  <span class="k">const</span> <span class="v">visualHeight</span> = <span class="v">isSideways</span> ? <span class="v">dim</span>.<span class="v">width</span> : <span class="v">dim</span>.<span class="v">height</span>;
+  
+  <span class="k">return</span> (<span class="v">visualHeight</span> * <span class="v">scale</span>) + 40; <span class="c">// +40 for margin</span>
+};
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="highlight-var">index + 1</span>: <code>react-window</code> indexes start at 0. PDF pages start at 1. Common bug source!</li>
+                <li><span class="highlight-var">isSideways</span>: Checks if the rotation is 90 or 270 degrees.</li>
+                <li><span class="concept-perf">The Swap</span>: If a page is A4 Portrait (600x800), and we rotate it 90°, it takes up 600px of vertical scrolling space. If we didn't swap this, there would be huge white gaps between pages.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 4. AUTOSIZER -->
+    <h3 id="autosizer">4. AutoSizer & List Wrapper <span class="tag">Viewer.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Filling the Screen</div>
+        <div class="code-snippet">
+<span class="o">&lt;</span><span class="f">AutoSizer</span><span class="o">&gt;</span>
+  {({ <span class="v">height</span>, <span class="v">width</span> }) => (
+    <span class="o">&lt;</span><span class="f">List</span>
+      <span class="v">height</span>={<span class="v">height</span>}
+      <span class="v">width</span>={<span class="v">width</span>}
+      ...
+    <span class="o">/&gt;</span>
+  )}
+<span class="o">&lt;/</span><span class="f">AutoSizer</span><span class="o">&gt;</span>
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-react">AutoSizer</span>: This is a Higher-Order Component. It measures the parent <code>div</code> (the gray area) and passes the exact pixel <code>width</code> and <code>height</code> to the child function.</li>
+                <li><strong>Why?</strong> <code>react-window</code> <em>requires</em> exact pixel numbers. It cannot take "100%". <code>AutoSizer</code> bridges CSS percentages to JS pixels.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 5. SCROLL SYNC -->
+    <h3 id="scrollSync">5. Scroll Synchronization <span class="tag">Viewer.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Detecting Current Page</div>
+        <div class="code-snippet">
+<span class="k">const</span> <span class="f">onItemsRendered</span> = ({ <span class="v">visibleStartIndex</span> }) => {
+    <span class="c">// Update global state when user scrolls</span>
+    <span class="f">setCurrentPage</span>(<span class="v">visibleStartIndex</span> + 1);
+};
+
+<span class="o">&lt;</span><span class="f">List</span> <span class="v">onItemsRendered</span>={<span class="v">onItemsRendered</span>} ... <span class="o">/&gt;</span>
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="highlight-fn">onItemsRendered</span>: This event fires whenever the virtual list renders a new set of rows (scrolling).</li>
+                <li><span class="highlight-var">visibleStartIndex</span>: The index of the top-most visible item. We use this to update the "Page 1 / 14" input box in the toolbar automatically.</li>
+                <li><strong>Performance Note:</strong> This fires frequently. If <code>setCurrentPage</code> triggered heavy calculations, the scroll would lag. In our case, it just updates a number, which is fine.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 6. RENDER PAGE -->
+    <h3 id="renderPage">6. usePageRenderer (Canvas) <span class="tag">usePageRenderer.ts</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">The Pixel Engine</div>
+        <div class="code-snippet">
+<span class="f">useEffect</span>(() => {
+  <span class="k">const</span> <span class="f">render</span> = <span class="k">async</span> () => {
+    <span class="c">// 1. Cancel previous render if exists</span>
+    <span class="k">if</span> (<span class="v">renderTaskRef</span>.<span class="v">current</span>) {
+       <span class="v">renderTaskRef</span>.<span class="v">current</span>.<span class="f">cancel</span>();
+    }
+    
+    <span class="c">// 2. Configure Viewport</span>
+    <span class="k">const</span> <span class="v">viewport</span> = <span class="v">page</span>.<span class="f">getViewport</span>({ <span class="v">scale</span>, <span class="v">rotation</span> });
+    <span class="k">const</span> <span class="v">dpr</span> = <span class="v">window</span>.<span class="v">devicePixelRatio</span> || 1;
+
+    <span class="c">// 3. Handle High-DPI (Retina)</span>
+    <span class="v">canvas</span>.<span class="v">width</span> = <span class="v">Math</span>.<span class="f">floor</span>(<span class="v">viewport</span>.<span class="v">width</span> * <span class="v">dpr</span>);
+    <span class="v">canvas</span>.<span class="v">height</span> = <span class="v">Math</span>.<span class="f">floor</span>(<span class="v">viewport</span>.<span class="v">height</span> * <span class="v">dpr</span>);
+    <span class="v">ctx</span>.<span class="f">setTransform</span>(<span class="v">dpr</span>, 0, 0, <span class="v">dpr</span>, 0, 0);
+
+    <span class="c">// 4. Execute Render</span>
+    <span class="k">const</span> <span class="v">renderTask</span> = <span class="v">page</span>.<span class="f">render</span>({ ... });
+    <span class="v">renderTaskRef</span>.<span class="v">current</span> = <span class="v">renderTask</span>;
+    <span class="k">await</span> <span class="v">renderTask</span>.<span class="v">promise</span>;
+  }
+}, [<span class="v">scale</span>, <span class="v">rotation</span>]); <span class="c">// Re-run if zoom/rotate changes</span>
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-perf">Cancellation</span>: Essential. If I zoom from 100% to 110% to 120% quickly, three renders start. We must cancel the first two to save CPU and avoid "glitching".</li>
+                <li><span class="concept-css">DevicePixelRatio</span>: Standard screens are 1. MacBooks are 2. Phones are 3. If we don't multiply <code>width * dpr</code>, text looks fuzzy. We use <code>setTransform</code> to scale the vector drawing commands up to match the higher pixel count.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 7. MEMOIZATION -->
+    <h3 id="memo">7. React.memo Optimization <span class="tag">PdfPage.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Avoiding Re-renders</div>
+        <div class="code-snippet">
+<span class="k">export const</span> <span class="v">PdfPage</span> = <span class="v">React</span>.<span class="f">memo</span>(({ <span class="v">pageNumber</span>, <span class="v">style</span> }) => {
+  <span class="c">// ... component code ...</span>
+}, (<span class="v">prev</span>, <span class="v">next</span>) => {
+  <span class="c">// Custom Comparator Function</span>
+  <span class="k">return</span> <span class="v">prev</span>.<span class="v">pageNumber</span> === <span class="v">next</span>.<span class="v">pageNumber</span> && 
+         <span class="v">prev</span>.<span class="v">style</span> === <span class="v">next</span>.<span class="v">style</span>;
+});
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-react">React.memo</span>: By default, if the Parent (Viewer) re-renders, all Children (PdfPages) re-render. We don't want that.</li>
+                <li><strong>The Logic:</strong> "Only re-render this specific page if the page number changes OR if the style (position top/left) changes."</li>
+                <li><strong>Impact:</strong> When you drag the scrollbar, React doesn't waste time checking if the content of Page 1 changed. It knows it didn't.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 8. CSS LAYERING -->
+    <h3 id="cssLayer">8. CSS Layering Strategy <span class="tag">PdfPage.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Stacking Canvases</div>
+        <div class="code-snippet">
+<span class="c">// The Container</span>
+<span class="o">&lt;</span><span class="f">div</span> <span class="v">className</span>="relative" <span class="v">style</span>={{ <span class="v">width</span>, <span class="v">height</span> }}<span class="o">&gt;</span>
+
+  <span class="c">// Layer 1: PDF Bitmap</span>
+  <span class="o">&lt;</span><span class="f">canvas</span> <span class="v">ref</span>={<span class="v">pdfCanvasRef</span>} <span class="v">className</span>="block pointer-events-none" /<span class="o">&gt;</span>
+  
+  <span class="c">// Layer 2: Annotation Overlay</span>
+  <span class="o">&lt;</span><span class="f">canvas</span> 
+     <span class="v">ref</span>={<span class="v">overlayCanvasRef</span>}
+     <span class="v">className</span>="absolute inset-0 z-10" 
+  /<span class="o">&gt;</span>
+
+<span class="o">&lt;/</span><span class="f">div</span><span class="o">&gt;</span>
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-css">relative</span> (Container): Creates a new "coordinate context". Any child with <code>absolute</code> positioning will position itself relative to <em>this box</em>, not the whole page.</li>
+                <li><span class="concept-css">absolute inset-0</span> (Overlay): Tells the annotation canvas to stretch and fill the exact same space as the container (Top 0, Left 0, Right 0, Bottom 0).</li>
+                <li><span class="concept-css">z-10</span>: Forces the annotation layer to sit visually <em>on top</em> of the PDF layer so mouse events hit it first.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 9. COORDINATES -->
+    <h3 id="coords">9. Normalized Coordinates <span class="tag">utils/coordinates.ts</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Math: Pixels to Percentages</div>
+        <div class="code-snippet">
+<span class="k">export const</span> <span class="f">getNormalizedCoordinates</span> = (<span class="v">event</span>, <span class="v">canvas</span>) => {
+  <span class="k">const</span> <span class="v">rect</span> = <span class="v">canvas</span>.<span class="f">getBoundingClientRect</span>();
+  
+  <span class="c">// 1. Get Mouse relative to Canvas Edge</span>
+  <span class="k">const</span> <span class="v">pixelX</span> = <span class="v">event</span>.<span class="v">clientX</span> - <span class="v">rect</span>.<span class="v">left</span>;
+  <span class="k">const</span> <span class="v">pixelY</span> = <span class="v">event</span>.<span class="v">clientY</span> - <span class="v">rect</span>.<span class="v">top</span>;
+
+  <span class="c">// 2. Divide by total size to get % (0.0 - 1.0)</span>
+  <span class="k">return</span> {
+    <span class="v">x</span>: <span class="v">pixelX</span> / <span class="v">rect</span>.<span class="v">width</span>,
+    <span class="v">y</span>: <span class="v">pixelY</span> / <span class="v">rect</span>.<span class="v">height</span>
+  };
+};
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="highlight-fn">getBoundingClientRect</span>: The most reliable way to know where an element is on screen, factoring in scroll, margins, and transforms.</li>
+                <li><strong>Why normalize?</strong> If we saved <code>x: 100</code> (pixels) and then zoomed in 2x, the box would be in the wrong place. By saving <code>x: 0.1</code> (10%), the box stays at the 10% mark regardless of zoom.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 10. MOUSE LOGIC -->
+    <h3 id="mouseEvents">10. Mouse Interaction Logic <span class="tag">usePdfInteractions.ts</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Filtering Bad Inputs</div>
+        <div class="code-snippet">
+<span class="k">const</span> <span class="f">onMouseUp</span> = <span class="f">useCallback</span>((<span class="v">e</span>) => {
+    <span class="c">// ... calc width/height ...</span>
+    <span class="k">const</span> <span class="v">vW</span> = <span class="v">Math</span>.<span class="f">abs</span>(<span class="v">endX</span> - <span class="v">startPos</span>.<span class="v">x</span>);
+    
+    <span class="c">// "Dead Zone" Check</span>
+    <span class="k">if</span> (<span class="v">vW</span> < 0.005 && <span class="v">vH</span> < 0.005) <span class="k">return</span>; 
+
+    <span class="f">addAnnotation</span>({ ... });
+}, [<span class="v">isDrawing</span>, <span class="v">startPos</span>]);
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-perf">Dead Zone (0.005)</span>: This prevents accidental dots. If a user clicks to grab focus or tries to scroll and slips 1 pixel, we don't want to create a tiny annotation. 0.005 represents 0.5% of the page width.</li>
+                <li><span class="highlight-var">Math.abs</span>: Handles "Reverse Dragging". If a user drags from Right-to-Left, the width calculation would be negative without this.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 11. ROTATION MATRIX -->
+    <h3 id="rotation">11. Rotation Matrix (The Hard Part) <span class="tag">usePdfInteractions.ts</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Linear Algebra for React Devs</div>
+        <div class="code-snippet">
+<span class="c">// Scenario: User rotates 90deg CW and draws a box.</span>
+<span class="c">// We must transform Visual Coords -> Logical Coords</span>
+
+<span class="k">if</span> (<span class="v">rotation</span> === 90) {
+  <span class="c">// Visual Y becomes Logical X</span>
+  <span class="v">lX</span> = <span class="v">vY</span>;
+  
+  <span class="c">// Visual X is inverted to become Logical Y</span>
+  <span class="c">// (Because 0,0 moved from top-left to top-right)</span>
+  <span class="v">lY</span> = 1 - (<span class="v">vX</span> + <span class="v">vW</span>);
+  
+  <span class="c">// Dimensions swap</span>
+  <span class="v">lW</span> = <span class="v">vH</span>;
+  <span class="v">lH</span> = <span class="v">vW</span>;
+}
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><strong>The Problem:</strong> The PDF file doesn't know the screen is rotated. It still thinks coordinates (0,0) are at the top-left of the <em>unrotated</em> page.</li>
+                <li><strong>The Fix:</strong> We map the click coordinates.
+                    <br>When rotated 90deg, the "Top" of your screen is the "Left" of the page.
+                    <br>The "Right" of your screen is the "Top" of the page.
+                    <br>We perform this swap before saving to the state.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 12. ANNOTATION RENDERING -->
+    <h3 id="annotationRender">12. Annotation Rendering Loop <span class="tag">PdfPage.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">The Overlay Canvas</div>
+        <div class="code-snippet">
+<span class="c">// Inside useEffect...</span>
+<span class="v">annotations</span>.<span class="f">forEach</span>(<span class="v">a</span> => {
+   <span class="c">// 1. Apply Rotation Logic (Reverse of Section 11)</span>
+   <span class="c">// ... (Math to convert Logical -> Visual) ...</span>
+
+   <span class="c">// 2. Scale up to pixel size</span>
+   <span class="v">ctx</span>.<span class="f">fillRect</span>(
+      <span class="v">vX</span> * <span class="v">dimensions</span>.<span class="v">width</span>, 
+      <span class="v">vY</span> * <span class="v">dimensions</span>.<span class="v">height</span>, 
+      ...
+   );
+});
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="highlight-var">dimensions.width</span>: This is the current rendered pixel width (e.g., 1200px because we are zoomed in).</li>
+                <li><span class="highlight-var">vX</span>: This is the percentage (e.g., 0.5).</li>
+                <li><span class="highlight-fn">Multiplying</span>: <code>0.5 * 1200 = 600px</code>. This ensures the box is drawn at pixel 600. If we zoom out to 600px width, it draws at pixel 300. The visual position remains relative.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 13. REF PATTERN -->
+    <h3 id="refPattern">13. The useRef Pattern <span class="tag">PdfContext.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Controlling the List from Afar</div>
+        <div class="code-snippet">
+<span class="c">// In PdfContext</span>
+<span class="k">const</span> <span class="v">listRef</span> = <span class="f">useRef</span>(<span class="k">null</span>);
+
+<span class="c">// In Viewer.tsx</span>
+<span class="o">&lt;</span><span class="f">List</span> <span class="v">ref</span>={<span class="v">listRef</span>} ... /<span class="o">&gt;</span>
+
+<span class="c">// In Toolbar.tsx</span>
+<span class="k">const</span> <span class="f">jumpToPage</span> = (<span class="v">num</span>) => {
+   <span class="v">listRef</span>.<span class="v">current</span>.<span class="f">scrollToItem</span>(<span class="v">num</span> - 1);
+}
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-react">Prop Drilling Avoidance</span>: Usually, you can only control a component (like the List) from its parent (Viewer).</li>
+                <li><strong>The Trick:</strong> We create the <code>ref</code> in the <em>Context</em> (Grandparent). We pass it down to <code>Viewer</code> to attach to the List. Then we expose that same ref to <code>Toolbar</code> via Context.</li>
+                <li><strong>Result:</strong> The Toolbar component can call methods on the List component, even though they are siblings in the tree.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 14. CONTEXT SELECTORS -->
+    <h3 id="contextPattern">14. Context Selectors <span class="tag">PdfContext.tsx</span></h3>
+    <div class="anatomy-block">
+        <div class="anatomy-header">Safe Access</div>
+        <div class="code-snippet">
+<span class="k">export const</span> <span class="f">usePdfContext</span> = () => {
+  <span class="k">const</span> <span class="v">ctx</span> = <span class="f">useContext</span>(<span class="v">PdfContext</span>);
+  <span class="k">if</span> (!<span class="v">ctx</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">"Must be used within Provider"</span>);
+  <span class="k">return</span> <span class="v">ctx</span>;
+};
+        </div>
+        <div class="explanation">
+            <ul>
+                <li><span class="concept-react">Developer Experience</span>: If you try to use the Viewer without wrapping it in <code>&lt;PdfProvider&gt;</code>, this hook will throw a clear error immediately. Without this check, you would get obscure "Cannot read property of undefined" errors deep in the component tree.</li>
+            </ul>
+        </div>
+    </div>
+
+</main>
+
+</body>
+</html>
